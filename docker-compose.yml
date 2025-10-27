@@ -1,0 +1,39 @@
+services:
+  influxdb:
+    image: influxdb:1.8
+    container_name: k6-influxdb
+    environment:
+      INFLUXDB_DB: k6
+      INFLUXDB_HTTP_AUTH_ENABLED: "false"
+    ports:
+      - "8086:8086"
+    volumes:
+      - influxdb-data:/var/lib/influxdb
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: k6-grafana
+    depends_on:
+      - influxdb
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: light
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+
+  k6:
+    image: grafana/k6:latest
+    container_name: k6-runner
+    depends_on:
+      - influxdb
+    working_dir: /scripts
+    volumes:
+      - ./scripts:/scripts
+
+volumes:
+  influxdb-data:
+  grafana-data:
