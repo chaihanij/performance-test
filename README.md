@@ -159,6 +159,8 @@ Performance Testing เป็นกระบวนการสำคัญใน
 
 ### Clean up
 
+Remove influxdb & grafana containers and volumes 
+
  ```bash
- make clean-up
+ make cleanup
  ```

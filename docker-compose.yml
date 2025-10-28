@@ -1,39 +1,55 @@
+version: '3.8'
+
 services:
   influxdb:
     image: influxdb:1.8
-    container_name: k6-influxdb
-    environment:
-      INFLUXDB_DB: k6
-      INFLUXDB_HTTP_AUTH_ENABLED: "false"
     ports:
       - "8086:8086"
+    environment:
+      INFLUXDB_DB: ${INFLUXDB_DB:-k6}
+      INFLUXDB_HTTP_AUTH_ENABLED: "false"
     volumes:
       - influxdb-data:/var/lib/influxdb
+    networks:
+      - k6-net
+    healthcheck:
+      test: ["CMD", "curl", "-s", "http://localhost:8086/ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 5
 
   grafana:
-    image: grafana/grafana:latest
-    container_name: k6-grafana
-    depends_on:
-      - influxdb
+    image: grafana/grafana:10.4.2
     ports:
       - "3000:3000"
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: ${GF_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_PASSWORD:-admin}
       GF_USERS_DEFAULT_THEME: light
+    depends_on:
+      influxdb:
+        condition: service_healthy 
     volumes:
       - grafana-data:/var/lib/grafana
-      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    networks:
+      - k6-net
 
   k6:
-    image: grafana/k6:latest
-    container_name: k6-runner
-    depends_on:
-      - influxdb
+    image: grafana/k6:0.51.0
     working_dir: /scripts
     volumes:
-      - ./scripts:/scripts
+      - ./scripts:/scripts:ro
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    networks:
+      - k6-net
+
+networks:
+  k6-net: 
+    driver: bridge
 
 volumes:
-  influxdb-data:
-  grafana-data:
+  influxdb-data: {}
+  grafana-data: {}
